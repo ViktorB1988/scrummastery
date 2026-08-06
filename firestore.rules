@@ -53,7 +53,7 @@ service cloud.firestore {
       allow create, update:
         if request.resource.data.keys().hasOnly(
              ['flashcardIndex', 'stats', 'settings',
-              'examHistory', 'questionStats'])
+              'examHistory', 'questionStats', 'timeSpent'])
         && request.resource.data.flashcardIndex is int
         && request.resource.data.flashcardIndex >= 0
         && request.resource.data.flashcardIndex < 1000
@@ -68,7 +68,10 @@ service cloud.firestore {
         && request.resource.data.questionStats is map
         // One entry per question ever answered. The bank is well under
         // this even after years of editing.
-        && request.resource.data.questionStats.size() <= 1000;
+        && request.resource.data.questionStats.size() <= 1000
+        // Milliseconds spent in learning and practice mode.
+        && request.resource.data.timeSpent is map
+        && request.resource.data.timeSpent.size() <= 4;
     }
 
     /* The content. Public read, and no write at all from the browser.
