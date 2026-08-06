@@ -1,0 +1,63 @@
+# Builds the site and publishes it to GitHub Pages.
+#
+# Renaming the repository changes the address of the site, and GitHub only
+# publishes it under the new path on the next run - in between, both the
+# old and the new path answer 404. Press "Run workflow" under Actions then.
+# A documentation-only commit will not do it: the paths filter below keeps
+# such a commit from triggering a build.
+
+name: Build and publish the site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'build_web.py'
+      - 'web/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Do not cut off a running publish, but do not stack them either.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build the site
+        run: python3 build_web.py
+
+      - name: Database layer really attached?
+        # A silent failure would be the worst case: the page would look
+        # right, work fine, and quietly forget every visitor's progress.
+        run: |
+          grep -q 'firebase-app.js?v=' site/index.html \
+            || { echo "No database module in the page - aborting."; exit 1; }
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

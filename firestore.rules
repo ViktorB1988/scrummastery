@@ -1,0 +1,95 @@
+rules_version = '2';
+
+/* Security rules of the PSM I trainer.
+ *
+ * This file is the actual barrier. The page sits publicly on GitHub Pages,
+ * its source including the Firebase key is readable by anyone - what a
+ * browser is allowed to do is decided here and nowhere else.
+ *
+ * Publish with:
+ *   Firebase console -> Firestore Database -> Rules -> paste -> Publish
+ *   or:  firebase deploy --only firestore:rules
+ *
+ * THERE IS NO SIGN-IN. The site has a single user and no login, so there
+ * is no account to check anything against - `request.auth` is null for
+ * everybody, always. What follows is therefore not a lock, it is a cap.
+ * A deliberate decision, and this is what it costs:
+ *
+ * Anyone who finds this project can read the progress (it is flashcard
+ * statistics, so: nothing) and can overwrite or empty it (annoying, and
+ * unannounced - the page has no way to tell a foreign write from its own).
+ * Firebase project ids are enumerable and this one sits in the page
+ * source, so "nobody will find it" is not part of the reasoning.
+ *
+ * What the rules do achieve is to bound the damage. Exactly one document
+ * is writable, the shape of its contents is fixed, and its size is capped,
+ * so an abusive write cannot become storage or a bill - only a lost
+ * afternoon of practice statistics.
+ *
+ * If the progress ever becomes worth protecting, the fix is a sign-in with
+ * an allowlist of one address, the way the sibling project does it. Then
+ * these rules go back to binding the document to a uid.
+ */
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /* The progress. One fixed document, so every device shares it.
+     *
+     * The counts are the point of these checks, not the types. Note what
+     * they can and cannot do: size() on a map or list counts entries, and
+     * the rules language has no way to ask how many *bytes* a document
+     * would take. So the number of entries is bounded here, and the bytes
+     * behind them are bounded only by Firestore's own 1 MiB per document.
+     * That is the actual worst case for one abusive write, and it is the
+     * reason to keep the writable surface at exactly one document.
+     */
+    match /users/solo {
+      allow read: if true;
+      /* create and update, deliberately not delete: a delete carries no
+         request.resource, so every check below would have nothing to look
+         at. Leaving it out is what stops the document being emptied in a
+         single call - `allow write` would have covered delete too. */
+      allow create, update:
+        if request.resource.data.keys().hasOnly(
+             ['flashcardIndex', 'stats', 'settings',
+              'examHistory', 'questionStats'])
+        && request.resource.data.flashcardIndex is int
+        && request.resource.data.flashcardIndex >= 0
+        && request.resource.data.flashcardIndex < 1000
+        && request.resource.data.stats is map
+        && request.resource.data.stats.size() <= 4
+        && request.resource.data.settings is map
+        && request.resource.data.settings.size() <= 8
+        && request.resource.data.examHistory is list
+        // The app caps the history at 50; this is the backstop for a
+        // client that does not.
+        && request.resource.data.examHistory.size() <= 50
+        && request.resource.data.questionStats is map
+        // One entry per question ever answered. The bank is well under
+        // this even after years of editing.
+        && request.resource.data.questionStats.size() <= 1000;
+    }
+
+    /* The content. Public read, and no write at all from the browser.
+     * The progress above is one document that can be re-earned by
+     * practising again; the bank is the app itself, and there is no
+     * unauthenticated write worth allowing on it. Seeding and editing
+     * happen through seed_content.py with a service account, which the
+     * rules do not apply to.
+     */
+    match /questions/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /flashcards/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

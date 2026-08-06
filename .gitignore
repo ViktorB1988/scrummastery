@@ -1,0 +1,16 @@
+# Erzeugnisse
+site/
+content.json
+
+# Kein Bestandteil des Repos, im Gegensatz zu web/firebase-config.js:
+# das hier ist ein echter Schluessel.
+serviceAccountKey.json
+
+# Oertliche Werkzeugeinstellungen, gehoeren niemandem sonst
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/

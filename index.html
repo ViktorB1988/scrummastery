@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprint Zero — PSM I Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=Baloo+2:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#5B4A68;          /* soft plum */
+    --paper:#FFF5F9;        /* blush */
+    --card:#FFFFFF;
+    --line:#F4DCE8;         /* pink line */
+    --accent:#FFC1D8;       /* candy pink */
+    --accent-ink:#B4426F;   /* deep rose */
+    --lav:#8A6FB8;          /* soft purple */
+    --lav-bg:#EFE7FB;
+    --mint:#5FBF97;
+    --good:#5FBF97;
+    --good-bg:#E7F8F0;
+    --bad:#F08A8A;
+    --bad-bg:#FDEDED;
+    --muted:#A893B4;
+    --shadow:0 6px 20px rgba(91,74,104,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Nunito',sans-serif;
+    background:radial-gradient(#FFE4F0 1.4px, transparent 1.5px) 0 0/28px 28px, var(--paper);
+    color:var(--ink);
+    min-height:100vh;
+    line-height:1.55;
+  }
+  .wrap{max-width:820px;margin:0 auto;padding:28px 20px 80px}
+  h1,h2,h3,.display{font-family:'Fredoka',sans-serif}
+  .mono{font-family:'Baloo 2',sans-serif}
+
+  /* Header */
+  header{display:flex;align-items:center;gap:14px;margin-bottom:34px}
+  .logo{
+    width:46px;height:46px;border-radius:50%;
+    border:3px solid var(--lav);background:#fff;box-shadow:var(--shadow);
+    position:relative;flex-shrink:0;
+  }
+  .logo::after{
+    content:'';position:absolute;top:-3px;left:50%;
+    width:10px;height:10px;background:var(--accent);
+    border:3px solid var(--lav);border-radius:50%;
+    transform:translateX(-50%) translateY(-4px);
+  }
+  header h1{font-size:1.35rem;font-weight:700;letter-spacing:-.01em}
+  header p{font-size:.82rem;color:var(--muted)}
+
+  /* Database status. Sits above everything so a failure cannot hide below
+     the fold, and is fade-only like the rest of the page. */
+  .cloud{
+    background:var(--bad-bg);border:2px solid var(--bad);color:var(--accent-ink);
+    border-radius:16px;padding:10px 16px;margin:-18px 0 24px;
+    font-size:.85rem;animation:fadeIn .3s ease both;
+  }
+
+  /* Home */
+  .hero{margin-bottom:30px}
+  .hero h2{font-size:2rem;font-weight:700;letter-spacing:-.02em;margin-bottom:10px}
+  .hero h2 em{font-style:normal;background:linear-gradient(transparent 62%, var(--accent) 62%)}
+  .hero p{color:var(--muted);max-width:56ch}
+
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:26px}
+  @media(max-width:760px){.modes{grid-template-columns:1fr}}
+  .mode-card{
+    background:var(--card);border:2px solid var(--line);border-radius:22px;box-shadow:var(--shadow);
+    padding:22px;cursor:pointer;transition:border-color .15s, transform .15s;
+    text-align:left;font-family:inherit;color:inherit;
+  }
+  .mode-card:hover{border-color:var(--accent-ink);transform:translateY(-3px)}
+  .mode-card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .mode-tag{
+    display:inline-block;font-family:'Baloo 2',sans-serif;font-size:.72rem;
+    letter-spacing:.08em;text-transform:uppercase;
+    background:var(--lav);color:#fff;border-radius:999px;padding:3px 12px;margin-bottom:12px;
+  }
+  .mode-card.exam .mode-tag{background:var(--accent);color:var(--accent-ink)}
+  .mode-card h3{font-size:1.15rem;margin-bottom:6px}
+  .mode-card p{font-size:.86rem;color:var(--muted)}
+
+  .cats{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+  .cat-chip{
+    font-size:.8rem;font-weight:700;padding:7px 15px;border-radius:999px;
+    border:2px solid var(--line);background:var(--card);cursor:pointer;
+    font-family:inherit;color:var(--ink);transition:all .12s;
+  }
+  .cat-chip:hover{border-color:var(--accent-ink)}
+  .cat-chip.active{background:var(--lav);color:#fff;border-color:var(--lav)}
+  .cat-chip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  .stat-row{
+    display:flex;gap:22px;flex-wrap:wrap;
+    background:var(--card);border:2px solid var(--line);border-radius:20px;box-shadow:var(--shadow);
+    padding:16px 22px;font-size:.85rem;
+  }
+  .stat-row div span{display:block;font-family:'Fredoka';font-weight:700;font-size:1.25rem}
+  .stat-row div small{color:var(--muted)}
+
+  /* Quiz */
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+  .progress-label{font-family:'Baloo 2',sans-serif;font-size:.78rem;color:var(--muted)}
+  .timer{
+    font-family:'Baloo 2',sans-serif;font-size:.95rem;font-weight:600;
+    background:var(--lav);color:#fff;padding:6px 16px;border-radius:999px;
+  }
+  .timer.low{background:var(--bad)}
+  .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:26px}
+  .bar i{display:block;height:100%;background:var(--accent);transition:width .3s;border-radius:3px}
+
+  .q-card{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:26px;box-shadow:var(--shadow)}
+  .q-cat{
+    font-family:'Baloo 2',sans-serif;font-size:.68rem;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--accent-ink);
+    background:#FFE6F0;padding:3px 11px;border-radius:999px;display:inline-block;margin-bottom:12px;
+  }
+  .q-text{font-size:1.06rem;font-weight:600;margin-bottom:6px}
+  .q-hint{font-size:.78rem;color:var(--muted);margin-bottom:16px}
+
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opt{
+    display:flex;gap:12px;align-items:flex-start;text-align:left;
+    border:2px solid var(--line);border-radius:16px;padding:13px 15px;
+    background:var(--paper);cursor:pointer;font-family:inherit;font-size:.92rem;
+    color:var(--ink);transition:border-color .12s, background .12s;line-height:1.45;
+  }
+  .opt:hover:not(:disabled){border-color:var(--accent-ink)}
+  .opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .opt .box{
+    width:20px;height:20px;flex-shrink:0;border:2px solid var(--muted);
+    border-radius:7px;margin-top:1px;position:relative;transition:all .12s;
+  }
+  .opt.radio .box{border-radius:50%}
+  .opt.selected{border-color:var(--lav);background:var(--lav-bg)}
+  .opt.selected .box{border-color:var(--lav);background:var(--lav)}
+  .opt.selected .box::after{
+    content:'';position:absolute;inset:0;display:block;
+    background:var(--accent);border-radius:3px;transform:scale(.5);
+  }
+  .opt.radio.selected .box::after{border-radius:50%}
+  .opt.correct{border-color:var(--good);background:var(--good-bg)}
+  .opt.correct .box{border-color:var(--good);background:var(--good)}
+  .opt.correct .box::after{content:'✓';color:#fff;background:none;transform:none;
+    display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700}
+  .opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
+  .opt.wrong .box{border-color:var(--bad);background:var(--bad)}
+  .opt.wrong .box::after{content:'✕';color:#fff;background:none;transform:none;
+    display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700}
+  .opt:disabled{cursor:default}
+
+  .explain{
+    margin-top:18px;border-left:5px solid var(--accent);
+    background:#FFF2F8;
+  }
+  .explain.ok{background:var(--good-bg);border-left-color:var(--mint)}
+  .explain.ok b{color:var(--mint)}
+  .explain.bad{background:var(--bad-bg);border-left-color:var(--bad)}
+  .explain.bad b{color:var(--bad)}
+  .explain{border-radius:0 10px 10px 0;padding:14px 16px;font-size:.88rem;
+  }
+  .explain b{display:block;margin-bottom:4px;font-family:'Fredoka'}
+
+  .btn{
+    font-family:'Fredoka',sans-serif;font-weight:600;font-size:.95rem;
+    background:var(--lav);color:#fff;border:none;border-radius:999px;
+    padding:13px 28px;box-shadow:var(--shadow);cursor:pointer;transition:transform .12s, opacity .12s;
+  }
+  .btn:hover{transform:translateY(-1px)}
+  .btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+  .btn.ghost:hover{border-color:var(--accent-ink)}
+  .btn.accent{background:var(--mint);color:#fff}
+  .btn-row{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+  .btn:disabled{opacity:.4;cursor:default;transform:none}
+
+  /* Results */
+  .ring-wrap{display:flex;justify-content:center;margin:10px 0 22px}
+  .ring{position:relative;width:190px;height:190px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:14;stroke-linecap:round}
+  .ring .track{stroke:var(--line)}
+  .ring .val{stroke:var(--good);transition:stroke-dashoffset 1s ease}
+  .ring .val.fail{stroke:var(--bad)}
+  .ring-center{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+  }
+  .ring-center b{font-family:'Fredoka';font-size:2.1rem;line-height:1}
+  .ring-center small{color:var(--muted);font-size:.75rem;margin-top:4px}
+  .verdict{text-align:center;margin-bottom:24px}
+  .verdict h2{font-size:1.5rem;margin-bottom:4px}
+  .verdict p{color:var(--muted);font-size:.9rem}
+  .breakdown{display:flex;flex-direction:column;gap:12px;margin-bottom:26px}
+  .bd-row{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:13px 16px;box-shadow:var(--shadow)}
+  .bd-row .bd-top{display:flex;justify-content:space-between;font-size:.85rem;font-weight:500;margin-bottom:7px}
+  .bd-row .bd-top span:last-child{font-family:'Baloo 2',sans-serif;color:var(--muted)}
+  .bd-bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+  .bd-bar i{display:block;height:100%;background:var(--good);border-radius:3px}
+
+  .review-item{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:12px;font-size:.88rem}
+  .review-item.ok{border-left:5px solid var(--good)}
+  .review-item.miss{border-left:5px solid var(--bad)}
+  .review-item .rq{font-weight:600;margin-bottom:6px}
+  .review-item .ra{color:var(--muted)}
+  .review-item .ra b{color:var(--ink)}
+
+  .mode-card.learn .mode-tag{background:var(--good-bg);color:var(--mint)}
+
+  /* Learning mode */
+  .flash-zone{margin-top:30px}
+  .flash-zone h3{font-size:1.05rem;margin-bottom:4px}
+  .flash-zone > p{font-size:.85rem;color:var(--muted);margin-bottom:14px}
+  .flashcard{
+    perspective:1000px;cursor:pointer;height:430px;margin-bottom:14px;
+    background:none;border:none;padding:0;width:100%;font-family:inherit;
+  }
+  .flashcard:focus-visible .fc-inner{outline:3px solid var(--accent);outline-offset:2px}
+  .fc-inner{
+    position:relative;width:100%;height:100%;border-radius:24px;box-shadow:var(--shadow);
+  }
+  .fc-face{
+    position:absolute;inset:0;border-radius:24px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:22px;text-align:center;gap:8px;
+    transition:opacity .3s ease;
+  }
+  .fc-front{opacity:1}
+  .fc-back{opacity:0}
+  .flashcard.flipped .fc-front{opacity:0}
+  .flashcard.flipped .fc-back{opacity:1}
+  .flashcard.snap .fc-face{transition:none}
+  .fc-front{background:var(--lav);color:#fff}
+  .fc-front .fc-label{font-family:'Baloo 2',sans-serif;font-size:.9rem;letter-spacing:.1em;
+    text-transform:uppercase;color:#FFD9E8}
+  .fc-front .fc-q{font-family:'Fredoka';font-size:1.5rem;font-weight:700;line-height:1.35}
+  .fc-back{background:var(--accent);color:var(--ink)}
+  .fc-back .fc-a{font-size:.95rem;font-weight:500;line-height:1.45}
+  .fc-nav{display:flex;align-items:center;justify-content:center;gap:16px}
+  .fc-nav span{font-family:'Baloo 2',sans-serif;font-size:.8rem;color:var(--muted)}
+
+  /* Flashcard visuals */
+  .fc-back{gap:14px;padding:20px}
+  .fc-a{font-size:1.18rem;font-weight:700}
+  .viz{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+  .viz-caption{font-family:'Baloo 2',sans-serif;font-size:.98rem;letter-spacing:.08em;text-transform:uppercase;opacity:.65}
+  .viz-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .viz-chip{background:rgba(255,255,255,.75);border:2.5px solid var(--ink);border-radius:999px;padding:7px 18px;font-weight:700;font-size:1.08rem}
+  .viz-chip.dead{text-decoration:line-through;opacity:.55}
+  .viz-flow{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:6px}
+  .viz-arrow{font-weight:700;font-size:1.35rem}
+  .viz-clock{width:112px;height:112px;border-radius:50%;border:5px solid var(--ink);background:rgba(255,255,255,.75);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+  .viz-clock b{font-family:'Fredoka';font-size:1.95rem}
+  .viz-clock small{font-size:.85rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+  .viz-dots{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:260px}
+  .viz-dot{width:21px;height:21px;border-radius:50%;background:var(--ink)}
+  .viz-trio{display:flex;gap:10px}
+  .viz-role{width:106px;height:106px;border-radius:50%;border:2.5px solid var(--ink);background:rgba(255,255,255,.75);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+  .viz-role b{font-family:'Fredoka';font-size:1.15rem}
+  .viz-role small{font-size:.82rem;font-weight:600;opacity:.7}
+  .viz-map{display:flex;flex-direction:column;gap:8px;width:100%;max-width:400px}
+  .viz-map-row{display:grid;grid-template-columns:1fr 22px 1fr;align-items:center;gap:7px;font-size:1.05rem}
+  .viz-map-row span{background:rgba(255,255,255,.75);border:2.5px solid var(--ink);border-radius:14px;padding:7px 10px;text-align:center;font-weight:600}
+  .viz-map-row i{font-style:normal;font-weight:700;text-align:center}
+  .viz-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:400px}
+  .viz-col{border:2.5px solid var(--ink);border-radius:16px;background:rgba(255,255,255,.75);padding:10px 12px;font-size:1.02rem}
+  .viz-col h4{font-family:'Baloo 2',sans-serif;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px;text-align:center}
+  .viz-col div{font-weight:600;text-align:center;padding:2px 0}
+  .viz-col.lock h4{color:var(--bad)}
+  .viz-stat{display:flex;gap:24px;justify-content:center}
+  .viz-stat div{text-align:center;line-height:1.1}
+  .viz-stat b{font-family:'Fredoka';font-size:2.3rem;display:block}
+  .viz-stat small{font-size:.9rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .viz-list{display:flex;flex-direction:column;gap:6px;width:250px}
+  .viz-list div{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.75);border:2.5px solid var(--ink);border-radius:13px;padding:6px 12px;font-size:1.02rem;font-weight:700}
+  .viz-list div b{font-family:'Baloo 2',sans-serif;font-size:.95rem}
+  .viz svg .ink{stroke:var(--ink)}
+  .viz svg text{font-family:'Fredoka',sans-serif;font-weight:700;fill:var(--ink)}
+
+  /* Animations (fade only) */
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes fadeOut{to{opacity:0}}
+  .hero, .modes, #catChips, .stat-row{animation:fadeIn .4s ease both}
+  .modes{animation-delay:.06s} #catChips{animation-delay:.12s} .stat-row{animation-delay:.18s}
+  .q-card.enter{animation:fadeIn .3s ease both}
+  .explain{animation:fadeIn .3s ease both}
+  .flashcard.enter .fc-inner, .flashcard.enterL .fc-inner{animation:fadeIn .25s ease both}
+  .flashcard.leave .fc-inner, .flashcard.leaveR .fc-inner{animation:fadeOut .15s ease both}
+  .verdict{animation:fadeIn .5s ease both;animation-delay:.2s}
+  .breakdown{animation:fadeIn .5s ease both;animation-delay:.35s}
+  .bd-bar i{width:0;transition:width .8s ease .5s}
+  .review-item{animation:fadeIn .4s ease both}
+
+  /* Peeking cat mascot */
+  .cat-peek{position:absolute;top:-50px;width:92px;pointer-events:none;z-index:2;
+    animation:fadeIn .35s ease both}
+  .cat-holder{position:relative}
+  .flashcard{position:relative}
+  .q-card{position:relative}
+  .ring{position:relative}
+
+  /* Music toggle */
+  .music-btn{margin-left:auto;width:46px;height:46px;border-radius:50%;
+    border:2px solid var(--line);background:#fff;font-size:1.2rem;cursor:pointer;
+    box-shadow:var(--shadow);transition:opacity .2s, border-color .15s}
+  .music-btn:hover{border-color:var(--accent-ink)}
+  .music-btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .music-btn.off{opacity:.45;filter:grayscale(1)}
+
+  .hidden{display:none}
+
+  @media (max-width:480px){
+    .fc-front .fc-q{font-size:1.25rem}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true"></div>
+    <div>
+      <h1>Sprint Zero</h1>
+      <p>PSM I preparation · based on the Scrum Guide 2020</p>
+    </div>
+    <button class="music-btn" id="musicBtn" onclick="toggleMusic()" aria-label="Toggle background music" title="Background music on/off">🎵</button>
+  </header>
+
+  <!-- Only ever speaks up when the database is wrong. Silence means either
+       "saved" or "no database configured", and neither is worth a badge. -->
+  <div class="cloud" id="cloud" role="status" hidden></div>
+
+  <!-- HOME -->
+  <section id="home">
+    <div class="hero">
+      <h2>Train for the <em>Professional Scrum Master I</em> assessment</h2>
+      <p>The real exam: 80 questions, 60 minutes, 85% to pass, in English. Practice by topic with instant explanations, or simulate exam conditions with a timed run.</p>
+    </div>
+
+    <div class="modes">
+      <button class="mode-card learn" onclick="startLearn()">
+        <span class="mode-tag">Study</span>
+        <h3>Learning mode</h3>
+        <p>Flashcards covering every fact and exam trap from the Scrum Guide 2020. Tap, drill, repeat.</p>
+      </button>
+      <button class="mode-card" onclick="startPractice()">
+        <span class="mode-tag">Practice</span>
+        <h3>Practice mode</h3>
+        <p>Untimed. Instant feedback and an explanation after every answer. Filter by topic below.</p>
+      </button>
+      <button class="mode-card exam" onclick="startExam()">
+        <span class="mode-tag">Timebox</span>
+        <h3>Exam simulation</h3>
+        <p>20 random questions · 15 minutes · pass at 85%. No feedback until the end — just like the real thing.</p>
+      </button>
+    </div>
+
+    <h3 style="font-size:.95rem;margin-bottom:2px">Practice topics</h3>
+    <div class="cats" id="catChips"></div>
+
+    <div class="stat-row cat-holder" id="stats" style="margin-top:18px">
+      <div><span id="stTotal">0</span><small>questions answered</small></div>
+      <div><span id="stRate">–</span><small>accuracy this session</small></div>
+      <div><span id="stBank">0</span><small>questions in bank</small></div>
+    </div>
+  </section>
+
+  <!-- LEARN -->
+  <section id="learn" class="hidden">
+    <div class="topbar">
+      <span class="progress-label">Learning mode · flashcards</span>
+      <button class="btn ghost" style="padding:8px 18px" onclick="show('home')">Back to start</button>
+    </div>
+    <div class="flash-zone" style="margin-top:6px">
+      <h3>Flashcards</h3>
+      <p>Tap a card to reveal the answer, tap again for the next one. They cover everything the exam asks again and again.</p>
+      <button class="flashcard" id="flashcard" onclick="flipCard()" aria-label="Flashcard, tap to flip">
+        <div class="fc-inner">
+          <div class="fc-face fc-front">
+            <span class="fc-label" id="fcLabel"></span>
+            <span class="fc-q" id="fcQ"></span>
+            <span style="font-size:.95rem;color:#D9CCF0">tap to reveal</span>
+          </div>
+          <div class="fc-face fc-back">
+            <div class="viz" id="fcViz"></div>
+            <span class="fc-a" id="fcA"></span>
+            <span style="font-size:.95rem;color:var(--accent-ink)">tap for next card</span>
+          </div>
+        </div>
+      </button>
+      <div class="fc-nav">
+        <button class="btn ghost" style="padding:9px 18px" onclick="prevCard()">← Prev</button>
+        <span id="fcCount"></span>
+        <button class="btn" style="padding:9px 18px" onclick="nextCard()">Next →</button>
+      </div>
+      
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="hidden">
+    <div class="topbar">
+      <span class="progress-label" id="progLabel"></span>
+      <span class="timer hidden" id="timer">15:00</span>
+    </div>
+    <div class="bar"><i id="progBar" style="width:0%"></i></div>
+
+    <div class="q-card">
+      <span class="q-cat" id="qCat"></span>
+      <p class="q-text" id="qText"></p>
+      <p class="q-hint" id="qHint"></p>
+      <div class="opts" id="opts"></div>
+      <div class="explain hidden" id="explain"></div>
+      <div class="btn-row">
+        <button class="btn" id="submitBtn" onclick="submitAnswer()">Check answer</button>
+        <button class="btn accent hidden" id="nextBtn" onclick="nextQuestion()">Next question</button>
+        <button class="btn ghost" id="quitBtn" onclick="quitToHome()">End session</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" class="hidden">
+    <div class="ring-wrap">
+      <div class="ring">
+        <svg width="190" height="190" viewBox="0 0 190 190">
+          <circle class="track" cx="95" cy="95" r="80"></circle>
+          <circle class="val" id="ringVal" cx="95" cy="95" r="80"
+            stroke-dasharray="502.65" stroke-dashoffset="502.65"></circle>
+        </svg>
+        <div class="ring-center">
+          <b id="scorePct">0%</b>
+          <small id="scoreFrac"></small>
+        </div>
+      </div>
+    </div>
+    <div class="verdict">
+      <h2 id="verdictTitle"></h2>
+      <p id="verdictText"></p>
+    </div>
+    <div class="breakdown" id="breakdown"></div>
+    <h3 style="font-size:1rem;margin-bottom:10px">Review your answers</h3>
+    <div id="review"></div>
+    <div class="btn-row" style="justify-content:center">
+      <button class="btn" onclick="quitToHome()">Back to start</button>
+      <button class="btn accent" id="retryBtn" onclick="retryMode()">Run it again</button>
+    </div>
+  </section>
+
+  <footer>
+    Free official resources: <a href="https://scrumguides.org/" target="_blank" rel="noopener">Scrum Guide</a> ·
+    <a href="https://www.scrum.org/open-assessments" target="_blank" rel="noopener">Scrum.org Open Assessments</a>
+  </footer>
+</div>
+
+<script>
+// ---------------- Question bank ----------------
+// c = index/indices of correct options
+//
+// Bundled rather than fetched, for the same two reasons as the sibling
+// project: the page is usable the moment it loads even when Firestore is
+// unreachable, and this array is the template for filling an empty
+// database. web/firebase-app.js replaces it once content arrives — hence
+// `let`, not `const`.
+let BANK = [
+ // THEORY & VALUES
+ {cat:"Theory & Values", q:"Scrum is founded on which theory?", o:["Waterfall process control","Empiricism and lean thinking","Six Sigma","Critical path method"], c:[1],
+  e:"Scrum is founded on empiricism (knowledge comes from experience) and lean thinking (reduce waste, focus on essentials)."},
+ {cat:"Theory & Values", q:"What are the three pillars of empiricism in Scrum?", o:["Transparency, inspection, adaptation","Planning, execution, review","Commitment, focus, respect","Roles, events, artifacts"], c:[0],
+  e:"The three pillars are transparency, inspection, and adaptation. Inspection without transparency is misleading; inspection without adaptation is pointless."},
+ {cat:"Theory & Values", q:"Which of the following are Scrum values? (Choose all that apply)", o:["Commitment","Efficiency","Courage","Transparency","Focus"], c:[0,2,4],
+  e:"The five Scrum values are Commitment, Focus, Openness, Respect, and Courage. Transparency is a pillar of empiricism, not a value; efficiency is neither."},
+ {cat:"Theory & Values", q:"Why is transparency important in Scrum?", o:["It lets managers monitor individual performance","It enables meaningful inspection and adaptation","It replaces the need for Sprint Reviews","It guarantees on-time delivery"], c:[1],
+  e:"Decisions are based on the perceived state of the artifacts. Low transparency leads to decisions that diminish value and increase risk."},
+ {cat:"Theory & Values", q:"An organization wants to adopt Scrum but change several of its rules. What does the Scrum Guide say?", o:["Scrum is flexible; any subset works","Changing Scrum's design or ideas or leaving out elements means the result is not Scrum","Only events may be skipped","Only the Scrum Master role is optional"], c:[1],
+  e:"The Scrum framework is immutable. While you can add complementary practices, implementing only parts of Scrum covers up problems — the result is not Scrum."},
+
+ // TEAM & ACCOUNTABILITIES
+ {cat:"Scrum Team", q:"What is the typical size of a Scrum Team according to the Scrum Guide?", o:["Exactly 7 people","10 or fewer people","At least 12 people","3 Developers maximum"], c:[1],
+  e:"The Scrum Team is typically 10 or fewer people — small enough to remain nimble, large enough to complete significant work in a Sprint."},
+ {cat:"Scrum Team", q:"Who is accountable for maximizing the value of the product?", o:["The Scrum Master","The Developers","The Product Owner","The stakeholders"], c:[2],
+  e:"The Product Owner is accountable for maximizing the value of the product resulting from the work of the Scrum Team."},
+ {cat:"Scrum Team", q:"Who is accountable for creating a valuable, usable Increment every Sprint?", o:["The Product Owner","The Scrum Master","The Developers","The entire Scrum Team"], c:[3],
+  e:"The whole Scrum Team is accountable for creating a valuable, useful Increment every Sprint. (Developers are accountable for the Sprint Backlog and adhering to the Definition of Done.)"},
+ {cat:"Scrum Team", q:"The Scrum Master serves the organization in which ways? (Choose all that apply)", o:["Leading and coaching the organization in its Scrum adoption","Assigning work to Developers","Removing barriers between stakeholders and Scrum Teams","Writing the Product Backlog"], c:[0,2],
+  e:"The Scrum Master leads/coaches the Scrum adoption and removes barriers between stakeholders and teams. They never assign work; the Product Owner manages the Product Backlog."},
+ {cat:"Scrum Team", q:"Who decides how many Product Backlog items to select for a Sprint?", o:["The Product Owner","The Scrum Master","The Developers","Management"], c:[2],
+  e:"Selecting how much can be completed within a Sprint is solely up to the Developers — only they can judge what is achievable."},
+ {cat:"Scrum Team", q:"The Product Owner wants to delegate writing Product Backlog items to the Developers. Is this allowed?", o:["No, only the PO may write items","Yes, but the Product Owner remains accountable","Yes, and accountability transfers too","Only if the Scrum Master approves"], c:[1],
+  e:"The Product Owner may delegate Product Backlog management work to others, but remains accountable for it."},
+ {cat:"Scrum Team", q:"True or false: Scrum recognizes sub-teams such as a 'testing team' within the Scrum Team.", o:["True","False"], c:[1],
+  e:"The Scrum Team is a cohesive unit of professionals with no sub-teams or hierarchies. Cross-functionality means the team has all the skills needed."},
+ {cat:"Scrum Team", q:"Which statements about the Scrum Master are true? (Choose all that apply)", o:["They are true leaders who serve the Scrum Team","They are accountable for the Scrum Team's effectiveness","They manage the Developers' daily tasks","They cause the removal of impediments to the team's progress"], c:[0,1,3],
+  e:"Scrum Masters are servant/true leaders accountable for the team's effectiveness and for causing impediment removal. They do not manage anyone's tasks."},
+
+ // EVENTS
+ {cat:"Events", q:"What is the maximum length of a Sprint?", o:["Two weeks","One month","Six weeks","There is no limit"], c:[1],
+  e:"Sprints are fixed-length events of one month or less. Shorter Sprints generate more learning cycles and limit risk."},
+ {cat:"Events", q:"What is the timebox for Sprint Planning in a one-month Sprint?", o:["Four hours","Eight hours","Two hours","One full day, always"], c:[1],
+  e:"Sprint Planning is timeboxed to a maximum of eight hours for a one-month Sprint; shorter for shorter Sprints."},
+ {cat:"Events", q:"Which three topics does Sprint Planning address?", o:["Who, what, when","Why is this Sprint valuable? What can be Done? How will the work get done?","Budget, scope, deadline","Risks, issues, dependencies"], c:[1],
+  e:"Sprint Planning covers: Topic 1 — Why (Sprint Goal), Topic 2 — What (selected items), Topic 3 — How (plan for delivery)."},
+ {cat:"Events", q:"What is the purpose of the Daily Scrum?", o:["To report progress to the Scrum Master","To inspect progress toward the Sprint Goal and adapt the Sprint Backlog","To update stakeholders","To assign the day's tasks to each Developer"], c:[1],
+  e:"The Daily Scrum is a 15-minute event for the Developers to inspect progress toward the Sprint Goal and adapt the Sprint Backlog. It's not a status report."},
+ {cat:"Events", q:"Who must participate in the Daily Scrum?", o:["The entire Scrum Team","The Developers","The Product Owner and Scrum Master","All stakeholders"], c:[1],
+  e:"The Daily Scrum is an event for the Developers. If the PO or SM are actively working on Sprint Backlog items, they participate as Developers."},
+ {cat:"Events", q:"How long is the Daily Scrum for a two-week Sprint?", o:["15 minutes","30 minutes","10 minutes","Proportional to Sprint length"], c:[0],
+  e:"The Daily Scrum is always timeboxed to 15 minutes, regardless of Sprint length."},
+ {cat:"Events", q:"What happens during the Sprint Review?", o:["The team inspects itself and creates improvement actions","The Scrum Team presents results to stakeholders and progress toward the Product Goal is discussed","The Increment is formally signed off by management","The next Sprint is planned in detail"], c:[1],
+  e:"In the Sprint Review, the Scrum Team and stakeholders inspect the outcome of the Sprint and discuss progress toward the Product Goal. It's a working session, not just a demo."},
+ {cat:"Events", q:"What is the timebox for the Sprint Retrospective in a one-month Sprint?", o:["Two hours","Three hours","Four hours","Eight hours"], c:[1],
+  e:"The Sprint Retrospective is timeboxed to a maximum of three hours for a one-month Sprint."},
+ {cat:"Events", q:"Who can cancel a Sprint?", o:["The Scrum Master","The Developers by majority vote","The Product Owner","Any stakeholder"], c:[2],
+  e:"Only the Product Owner has the authority to cancel a Sprint — done if the Sprint Goal becomes obsolete."},
+ {cat:"Events", q:"During a Sprint, which of the following are true? (Choose all that apply)", o:["No changes are made that would endanger the Sprint Goal","Quality does not decrease","The Sprint Backlog is frozen","Scope may be clarified and renegotiated with the Product Owner as more is learned"], c:[0,1,3],
+  e:"During the Sprint: no changes endangering the Sprint Goal, quality doesn't decrease, the Product Backlog is refined as needed, and scope may be clarified/renegotiated with the PO. The Sprint Backlog is NOT frozen — it's updated throughout."},
+ {cat:"Events", q:"The purpose of the Sprint Retrospective is to…", o:["inspect the Increment","plan ways to increase quality and effectiveness","update the Product Backlog","celebrate the release"], c:[1],
+  e:"The Retrospective inspects how the last Sprint went (people, interactions, processes, tools, Definition of Done) and identifies improvements."},
+ {cat:"Events", q:"When does the next Sprint start?", o:["After the release is deployed","Immediately after the conclusion of the previous Sprint","After Sprint Planning is signed off","When the Product Owner decides"], c:[1],
+  e:"A new Sprint starts immediately after the conclusion of the previous Sprint. There are no gaps or 'Sprint 0' pauses in between."},
+
+ // ARTIFACTS
+ {cat:"Artifacts", q:"Match the commitments: which commitment belongs to the Product Backlog?", o:["Sprint Goal","Definition of Done","Product Goal","Velocity"], c:[2],
+  e:"Product Backlog → Product Goal; Sprint Backlog → Sprint Goal; Increment → Definition of Done. Velocity is not a Scrum artifact commitment."},
+ {cat:"Artifacts", q:"What is the Sprint Backlog composed of?", o:["Only the selected Product Backlog items","The Sprint Goal, selected Product Backlog items, and a plan for delivering the Increment","All remaining Product Backlog items","The Definition of Done and acceptance criteria"], c:[1],
+  e:"The Sprint Backlog = Sprint Goal (why) + selected Product Backlog items (what) + actionable plan (how)."},
+ {cat:"Artifacts", q:"When is an Increment considered 'born'?", o:["At the Sprint Review","The moment a Product Backlog item meets the Definition of Done","When it is deployed to production","At the end of the Sprint"], c:[1],
+  e:"An Increment is born the moment a Product Backlog item meets the Definition of Done — multiple Increments may be created within one Sprint."},
+ {cat:"Artifacts", q:"May an Increment be delivered to stakeholders before the end of the Sprint?", o:["No, only at the Sprint Review","Yes, an Increment may be delivered at any time","Only with Scrum Master approval","Only in the final Sprint"], c:[1],
+  e:"The Sprint Review should never be considered a gate to releasing value. An Increment may be delivered to stakeholders whenever it meets the Definition of Done."},
+ {cat:"Artifacts", q:"If a Product Backlog item does not meet the Definition of Done by the end of the Sprint, what happens?", o:["It is released with known gaps documented","It returns to the Product Backlog for future consideration","The Sprint is extended until it is Done","It counts as half-done in velocity"], c:[1],
+  e:"Work that doesn't meet the DoD cannot be released or presented at the Sprint Review. It returns to the Product Backlog."},
+ {cat:"Artifacts", q:"Who creates the Definition of Done if the organization does not have one?", o:["The Product Owner alone","The Scrum Master","The Scrum Team","The stakeholders"], c:[2],
+  e:"If the DoD is not an organizational standard, the Scrum Team must create one appropriate for the product."},
+ {cat:"Artifacts", q:"Multiple Scrum Teams work on the same product. How many Product Backlogs should exist?", o:["One per team","One shared Product Backlog","One per Sprint","As many as the PO wants"], c:[1],
+  e:"One product = one Product Backlog = one Product Owner. Multiple teams working on the same product share the same Product Backlog and Definition of Done."},
+ {cat:"Artifacts", q:"What does the Product Backlog contain?", o:["Only user stories in a fixed template","An emergent, ordered list of what is needed to improve the product","Detailed specifications signed off by stakeholders","The team's vacation plan and capacity"], c:[1],
+  e:"The Product Backlog is an emergent, ordered list of what is needed to improve the product — the single source of work for the Scrum Team."},
+ {cat:"Artifacts", q:"Which statements about Product Backlog refinement are true? (Choose all that apply)", o:["It is a formal Scrum event with a fixed timebox","It is the act of breaking down and further defining items into smaller, more precise items","It is an ongoing activity","Only the Product Owner may refine items"], c:[1,2],
+  e:"Refinement is an ongoing activity (not a formal event) to add detail, order, and size to items. The Developers doing the work are responsible for sizing; the PO may influence by helping them understand trade-offs."},
+
+ // SCENARIOS
+ {cat:"Scenarios", q:"Management asks the Scrum Master for individual performance reports on Developers. What should the Scrum Master do?", o:["Provide the reports discreetly","Explain that Scrum focuses on team accountability and coach management on empiricism","Ask the Product Owner to write them","Track story points per person going forward"], c:[1],
+  e:"Scrum has no individual performance metrics; the team as a whole is accountable. The SM serves the organization by coaching it in Scrum and empirical thinking."},
+ {cat:"Scenarios", q:"Halfway through the Sprint the Developers realize they selected too much work. What should they do?", o:["Work overtime to finish everything","Silently drop items","Collaborate with the Product Owner to renegotiate scope without endangering the Sprint Goal","Cancel the Sprint"], c:[2],
+  e:"When Developers learn more, they renegotiate the scope of the Sprint Backlog with the Product Owner — the Sprint Goal remains the fixed objective."},
+ {cat:"Scenarios", q:"A stakeholder approaches a Developer directly with an urgent new feature mid-Sprint. Best response?", o:["The Developer adds it to the Sprint Backlog","Refer the stakeholder to the Product Owner","The Scrum Master decides if it fits","Ignore the request"], c:[1],
+  e:"The Product Backlog is the single source of work, and the Product Owner orders it. Stakeholder requests flow through the PO."},
+ {cat:"Scenarios", q:"The Daily Scrum keeps turning into a status meeting for the Product Owner. What should the Scrum Master do?", o:["Ban the Product Owner from the room permanently","Coach the team on the purpose of the Daily Scrum: it is for the Developers to plan their day toward the Sprint Goal","Extend the timebox to 30 minutes","Replace it with a written report"], c:[1],
+  e:"The SM teaches the team to keep the Daily Scrum a Developers' planning event, positive, productive, and within 15 minutes."},
+ {cat:"Scenarios", q:"The team consistently fails to produce a Done Increment each Sprint. Which are appropriate responses? (Choose all that apply)", o:["Inspect the Definition of Done and impediments in the Retrospective","Lower the Definition of Done to make it achievable","Consider whether items are small enough and skills are sufficient","Skip the Sprint Review until things improve"], c:[0,2],
+  e:"Inspect and adapt: examine the DoD, item sizing, skills, and impediments. Lowering quality standards or skipping events undermines Scrum — quality does not decrease."},
+ {cat:"Scenarios", q:"A new Scrum Team asks the Scrum Master to decide their engineering practices. What is the best answer?", o:["The SM selects the best practices and enforces them","The SM coaches the team in self-management so they choose their own way of working","The PO decides","Management defines the practices"], c:[1],
+  e:"Scrum Teams are self-managing: they internally decide who does what, when, and how. The SM coaches them in self-management and cross-functionality."},
+];
+
+// ---------------- State ----------------
+let CATS = [...new Set(BANK.map(q=>q.cat))];
+let activeCats = new Set(CATS);
+let session = null;
+let sTotal = 0, sCorrect = 0;
+let timerInt = null;
+
+// Lifetime, not session: the home screen keeps showing the session numbers
+// (that is what the labels promise), these ride along for the database.
+let lTotal = 0, lCorrect = 0;
+let examHistory = [];
+let qStats = {};                          // qid -> {seen, correct}
+
+const $ = id => document.getElementById(id);
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]} return a; };
+
+/* Key of a question in the database and in qStats.
+   Deliberately derived from the question text, not from its position in
+   BANK: the position moves whenever a question is inserted or the bank is
+   reordered, and every past statistic would then silently belong to a
+   different question. Editing a question's wording starts a fresh count,
+   which is the honest outcome — it is a different question then. */
+function qid(q){
+  let h = 0;
+  for(let i=0;i<q.q.length;i++){ h = (h*31 + q.q.charCodeAt(i)) | 0; }
+  return 'q' + (h >>> 0).toString(36);
+}
+
+// ---------------- Home ----------------
+function renderChips(){
+  $('catChips').innerHTML = CATS.map(c=>
+    `<button class="cat-chip ${activeCats.has(c)?'active':''}" onclick="toggleCat('${c}')">${c} · ${BANK.filter(q=>q.cat===c).length}</button>`
+  ).join('');
+  $('stBank').textContent = BANK.length;
+}
+function toggleCat(c){
+  if(activeCats.has(c) && activeCats.size>1) activeCats.delete(c);
+  else activeCats.add(c);
+  renderChips();
+}
+function updateStats(){
+  $('stTotal').textContent = sTotal;
+  $('stRate').textContent = sTotal ? Math.round(100*sCorrect/sTotal)+'%' : '–';
+}
+
+
+
+// ---------------- Sound: music box + cute sfx ----------------
+let AC=null, musicGain=null, sfxGain=null, musicOn=true, musicTimer=null, mStep=0, mNext=0;
+let curSection='home';
+const STEP = 60/84/2; // eighth notes at 84 bpm
+const MEL = [659.25,783.99,1046.5,880,0,783.99,659.25,0, 523.25,659.25,783.99,0,880,783.99,659.25,0,
+             587.33,659.25,783.99,0,659.25,587.33,523.25,0, 659.25,0,523.25,0,587.33,0,523.25,0];
+const BASS = [130.81,0,0,0,0,0,0,0, 98,0,0,0,0,0,0,0, 110,0,0,0,0,0,0,0, 98,0,0,0,0,0,0,0];
+
+function initAudio(){
+  if(AC) return;                          // one AudioContext, one scheduler — never more
+  AC = new (window.AudioContext||window.webkitAudioContext)();
+  musicGain = AC.createGain(); musicGain.gain.value = musicOn ? .05 : 0; musicGain.connect(AC.destination);
+  sfxGain = AC.createGain(); sfxGain.gain.value = .14; sfxGain.connect(AC.destination);
+  mNext = AC.currentTime + .1;
+  if(!musicTimer) musicTimer = setInterval(schedMusic, 110);
+}
+// Start music as soon as the page loads. Browsers may block audio until the
+// first interaction — in that case we retry on the first click/keypress.
+function tryStartAudio(){
+  initAudio();
+  if(AC.state === 'suspended') AC.resume();
+}
+window.addEventListener('load', tryStartAudio);
+document.addEventListener('pointerdown', tryStartAudio);
+document.addEventListener('keydown', tryStartAudio);
+
+function tone(freq, when, dur, type, vol, dest){
+  if(!AC || !freq) return;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, when);
+  g.gain.linearRampToValueAtTime(vol, when + .012);
+  g.gain.exponentialRampToValueAtTime(.0001, when + dur);
+  o.connect(g); g.connect(dest);
+  o.start(when); o.stop(when + dur + .05);
+}
+function schedMusic(){
+  if(!AC) return;
+  if(curSection !== 'home'){ mNext = AC.currentTime + .1; return; }  // no music outside the start page
+  while(mNext < AC.currentTime + .35){
+    const i = mStep % MEL.length;
+    if(MEL[i])  tone(MEL[i],  mNext, 1.4, 'triangle', 1, musicGain);   // music-box pluck
+    if(MEL[i])  tone(MEL[i]*2,mNext, .9, 'sine', .25, musicGain);      // sparkle overtone
+    if(BASS[i]) tone(BASS[i], mNext, 2.2, 'sine', .8, musicGain);      // soft bass
+    mNext += STEP; mStep++;
+  }
+}
+function applyMusicVolume(){
+  if(!AC) return;
+  const v = (musicOn && curSection==='home') ? .05 : 0;
+  musicGain.gain.cancelScheduledValues(AC.currentTime);
+  musicGain.gain.linearRampToValueAtTime(v, AC.currentTime + .4);
+}
+function toggleMusic(){
+  musicOn = !musicOn;
+  initAudio(); if(AC.state==='suspended') AC.resume();
+  applyMusicVolume();
+  $('musicBtn').classList.toggle('off', !musicOn);
+  saveSoon();
+}
+// Applying a stored setting must not start an AudioContext: that only ever
+// happens from a real gesture, otherwise the browser suspends it anyway.
+function applyMusicSetting(on){
+  musicOn = !!on;
+  $('musicBtn').classList.toggle('off', !musicOn);
+  applyMusicVolume();
+}
+// --- cute sfx ---
+const now = () => AC ? AC.currentTime : 0;
+function sfxFlip(){ if(!AC)return; tone(660, now(), .18, 'sine', .8, sfxGain); tone(880, now()+.07, .22, 'sine', .8, sfxGain); }
+function sfxNext(){ if(!AC)return; tone(520, now(), .09, 'sine', .5, sfxGain); }
+function sfxCorrect(){ if(!AC)return; [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f, now()+i*.08, .3, 'sine', .8, sfxGain)); }
+function sfxWrong(){ if(!AC)return; tone(392, now(), .22, 'triangle', .6, sfxGain); tone(311.13, now()+.16, .3, 'triangle', .6, sfxGain); }
+function sfxWin(){ if(!AC)return; [523.25,587.33,659.25,783.99,1046.5,1318.5].forEach((f,i)=>tone(f, now()+i*.09, .4, 'sine', .8, sfxGain)); }
+
+// ---------------- Cute cat mascot ----------------
+function catHTML(mood){
+  const heart = (x,y)=>`<path d="M${x} ${y+2} c-2.4,-3.4 -6.4,-1.2 -6.4,1.6 c0,3 6.4,6.2 6.4,6.2 c0,0 6.4,-3.2 6.4,-6.2 c0,-2.8 -4,-5 -6.4,-1.6" fill="#F08A8A"/>`;
+  const eyes = {
+    happy: '<path d="M42 42 q5 -6 10 0" class="cs"/><path d="M68 42 q5 -6 10 0" class="cs"/>',
+    wow:   '<circle cx="47" cy="41" r="3.4" fill="#5B4A68"/><circle cx="73" cy="41" r="3.4" fill="#5B4A68"/>',
+    sleepy:'<path d="M42 42 h10" class="cs"/><path d="M68 42 h10" class="cs"/>',
+    love:  heart(47,36) + heart(73,36),
+    wink:  '<path d="M42 42 q5 -6 10 0" class="cs"/><circle cx="73" cy="41" r="3.4" fill="#5B4A68"/>',
+    blep:  '<path d="M42 42 q5 -6 10 0" class="cs"/><path d="M68 42 q5 -6 10 0" class="cs"/>',
+    grin:  '<path d="M42 41 q5 -7 10 0" class="cs"/><path d="M68 41 q5 -7 10 0" class="cs"/>'
+  }[mood] || '';
+  const mouth = {
+    wow:  '<ellipse cx="60" cy="51" rx="3.2" ry="4" fill="#B4426F"/>',
+    blep: '<path d="M54 51 q3 4 6 0 q3 4 6 0" class="cs"/>' +
+          '<path d="M56.5 52 q3.5 8 7 0 z" fill="#FFB7D0" stroke="#B4426F" stroke-width="1.6" stroke-linejoin="round"/>',
+    grin: '<path d="M51 50 q9 9 18 0 z" fill="#B4426F"/><path d="M55.5 55.5 q4.5 3.5 9 0 q-1.5 3 -4.5 3 q-3 0 -4.5 -3" fill="#FFB7D0"/>'
+  }[mood] || '<path d="M54 51 q3 4 6 0 q3 4 6 0" class="cs"/>';
+  return `<svg viewBox="0 0 120 74" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <style>.cs{fill:none;stroke:#5B4A68;stroke-width:2.6;stroke-linecap:round}</style>
+    <path d="M30 30 L34 6 L52 20 Z" fill="#FFFDFE" stroke="#5B4A68" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M90 30 L86 6 L68 20 Z" fill="#FFFDFE" stroke="#5B4A68" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M36 25 L37.5 13 L47 20.5 Z" fill="#FFC1D8"/>
+    <path d="M84 25 L82.5 13 L73 20.5 Z" fill="#FFC1D8"/>
+    <ellipse cx="60" cy="45" rx="35" ry="27" fill="#FFFDFE" stroke="#5B4A68" stroke-width="3"/>
+    ${eyes}
+    <path d="M57 46.5 L63 46.5 L60 50 Z" fill="#FFB7D0"/>
+    ${mouth}
+    <ellipse cx="36" cy="49" rx="5" ry="3" fill="#FFD9E8"/>
+    <ellipse cx="84" cy="49" rx="5" ry="3" fill="#FFD9E8"/>
+    <path d="M20 44 L32 45.5 M20 52 L32 51" class="cs"/>
+    <path d="M100 44 L88 45.5 M100 52 L88 51" class="cs"/>
+    <rect x="34" y="62" width="17" height="12" rx="6" fill="#FFFDFE" stroke="#5B4A68" stroke-width="3"/>
+    <rect x="69" y="62" width="17" height="12" rx="6" fill="#FFFDFE" stroke="#5B4A68" stroke-width="3"/>
+    <path d="M40 66 v5 M45 66 v5 M75 66 v5 M80 66 v5" class="cs" stroke-width="2"/>
+  </svg>`;
+}
+const MOODS = ['happy','wow','sleepy','love','wink','blep','grin'];
+function peekCat(el, {chance=1, mood, left}={}){
+  if(!el) return;
+  el.querySelectorAll('.cat-peek').forEach(c=>c.remove());
+  if(Math.random() > chance) return;
+  const d = document.createElement('div');
+  d.className = 'cat-peek';
+  d.style.left = (left!==undefined ? left : 8 + Math.random()*64) + '%';
+  d.innerHTML = catHTML(mood || MOODS[Math.floor(Math.random()*MOODS.length)]);
+  el.appendChild(d);
+}
+
+// ---------------- Flashcards (Learning mode) ----------------
+// --- tiny visual builders for the card backs ---
+const chips = (a,dead=[]) => `<div class="viz-chips">${a.map((c,i)=>`<span class="viz-chip ${dead.includes(i)?'dead':''}">${c}</span>`).join('')}</div>`;
+const flow  = a => `<div class="viz-flow">${a.map(c=>`<span class="viz-chip">${c}</span>`).join('<span class="viz-arrow">&#8594;</span>')}</div>`;
+const loop  = a => flow(a) + `<svg width="200" height="35" viewBox="0 0 150 26" aria-hidden="true"><path class="ink" d="M140 4 C140 22, 10 22, 10 4" fill="none" stroke-width="2.5"/><path d="M4 10 L10 2 L16 10 Z" fill="#5B4A68"/></svg>`;
+const clock = (b,s) => `<div class="viz-clock"><b>${b}</b><small>${s||'max'}</small></div>`;
+const dots  = n => `<div class="viz-dots">${'<span class="viz-dot"></span>'.repeat(n)}</div>`;
+const trio  = a => `<div class="viz-trio">${a.map(([b,s])=>`<div class="viz-role"><b>${b}</b><small>${s}</small></div>`).join('')}</div>`;
+const vmap  = rows => `<div class="viz-map">${rows.map(([a,b])=>`<div class="viz-map-row"><span>${a}</span><i>&#8594;</i><span>${b}</span></div>`).join('')}</div>`;
+const cols  = (t1,a1,t2,a2) => `<div class="viz-cols"><div class="viz-col lock"><h4>${t1}</h4>${a1.map(x=>`<div>${x}</div>`).join('')}</div><div class="viz-col"><h4>${t2}</h4>${a2.map(x=>`<div>${x}</div>`).join('')}</div></div>`;
+const stat  = a => `<div class="viz-stat">${a.map(([b,s])=>`<div><b>${b}</b><small>${s}</small></div>`).join('')}</div>`;
+const vlist = a => `<div class="viz-list">${a.map((x,i)=>`<div><b>${i+1}</b>${x}</div>`).join('')}</div>`;
+const cap   = t => `<span class="viz-caption">${t}</span>`;
+const pillars = () => `<svg width="252" height="127" viewBox="0 0 190 96" aria-hidden="true">
+  <rect x="10" y="8" width="170" height="14" rx="3" fill="#5B4A68"/>
+  <text x="95" y="19" text-anchor="middle" font-size="9" fill="#FFD9E8">SCRUM</text>
+  <rect x="22" y="28" width="38" height="52" rx="4" fill="rgba(255,255,255,.55)" stroke="#5B4A68" stroke-width="2.5"/>
+  <rect x="76" y="28" width="38" height="52" rx="4" fill="rgba(255,255,255,.55)" stroke="#5B4A68" stroke-width="2.5"/>
+  <rect x="130" y="28" width="38" height="52" rx="4" fill="rgba(255,255,255,.55)" stroke="#5B4A68" stroke-width="2.5"/>
+  <text x="41" y="60" text-anchor="middle" font-size="16">T</text>
+  <text x="95" y="60" text-anchor="middle" font-size="16">I</text>
+  <text x="149" y="60" text-anchor="middle" font-size="16">A</text>
+  <rect x="10" y="84" width="170" height="8" rx="3" fill="#5B4A68"/></svg>`;
+const splitBlocks = () => `<svg width="264" height="92" viewBox="0 0 200 70" aria-hidden="true">
+  <rect x="8" y="15" width="56" height="40" rx="5" fill="rgba(255,255,255,.55)" stroke="#5B4A68" stroke-width="2.5"/>
+  <path d="M74 35 H100" stroke="#5B4A68" stroke-width="2.5"/><path d="M98 29 L108 35 L98 41 Z" fill="#5B4A68"/>
+  <rect x="116" y="8" width="34" height="24" rx="4" fill="rgba(255,255,255,.55)" stroke="#5B4A68" stroke-width="2.5"/>
+  <rect x="158" y="8" width="34" height="24" rx="4" fill="rgba(255,255,255,.55)" stroke="#5B4A68" stroke-width="2.5"/>
+  <rect x="116" y="40" width="34" height="24" rx="4" fill="rgba(255,255,255,.55)" stroke="#5B4A68" stroke-width="2.5"/>
+  <rect x="158" y="40" width="34" height="24" rx="4" fill="rgba(255,255,255,.55)" stroke="#5B4A68" stroke-width="2.5"/></svg>`;
+
+let FLASH = [
+ // 1) Basics
+ {l:"Basics", q:"What is Scrum?", v:chips(["Lightweight","On purpose incomplete","Rules can't be changed"]),
+  a:"A simple framework for complex work. Leave parts out \u2014 and it's not Scrum anymore."},
+ {l:"Basics", q:"What is Scrum based on?", v:loop(["Do","Observe","Decide"]),
+  a:"Empiricism: learn by doing, decide by what you see. Plus lean thinking: cut waste."},
+ {l:"Basics", q:"The three pillars of Scrum?", v:pillars()+cap("Transparency \u00b7 Inspection \u00b7 Adaptation"),
+  a:"Make work visible \u2192 check it often \u2192 fix problems fast."},
+ {l:"Basics", q:"The five Scrum values?", v:chips(["Commitment","Focus","Openness","Respect","Courage"]),
+  a:"Careful: Transparency is a pillar, NOT a value!"},
+ // 2) The team
+ {l:"Team", q:"How big is a Scrum Team?", v:dots(10)+cap("10 or fewer \u2014 incl. PO & SM"),
+  a:"No sub-teams, no bosses inside the team."},
+ {l:"Team", q:"Who does what in the team?", v:trio([["PO","value"],["Devs","build"],["SM","effect."]]),
+  a:"Together they are responsible for a usable result every Sprint."},
+ {l:"Team", q:"What does the Product Owner do?", v:vlist(["Most valuable","Valuable","Nice to have"])+cap("Orders the Product Backlog"),
+  a:"Decides what brings the most value. Can let others help \u2014 but stays responsible."},
+ {l:"Team", q:"What does the Scrum Master do?", v:vmap([["SM serves","the Team"],["SM serves","the PO"],["SM serves","the Company"]]),
+  a:"A leader who serves \u2014 not a boss. Makes the team effective and Scrum understood."},
+ {l:"Team", q:"What does 'self-managing' mean?", v:flow(["Who?","When?","How?"])+cap("The team decides \u2014 nobody else"),
+  a:"Nobody assigns tasks. Not even the Scrum Master."},
+ {l:"Team", q:"What does 'cross-functional' mean?", v:chips(["Design \u2713","Code \u2713","Test \u2713","Ship \u2713"]),
+  a:"All skills inside the team \u2014 no waiting for outside experts."},
+ // 3) Sprint & events
+ {l:"Events", q:"How long is a Sprint at most?", v:clock("1","month max"),
+  a:"Shorter Sprints = faster learning, less risk."},
+ {l:"Events", q:"When does the next Sprint start?", v:flow(["Sprint 1","Sprint 2","Sprint 3"])+cap("No gaps, no 'Sprint 0'"),
+  a:"Right after the last one ends."},
+ {l:"Timebox", q:"How long is Sprint Planning (1-month Sprint)?", v:clock("8h")+chips(["Why?","What?","How?"]),
+  a:"Three questions: Why is this Sprint valuable? What can we finish? How will we do it?"},
+ {l:"Timebox", q:"How long is the Daily Scrum?", v:clock("15","min \u2014 always"),
+  a:"Same length no matter how long the Sprint is."},
+ {l:"Events", q:"What is the Daily Scrum for?", v:vmap([["Developers","check progress"],["Developers","plan the day"]]),
+  a:"Their meeting, their plan \u2014 not a status report for anyone."},
+ {l:"Timebox", q:"How long is the Sprint Review (1-month Sprint)?", v:clock("4h")+cap("Team + stakeholders"),
+  a:"Show the result, talk about next steps. NOT the gate for releasing."},
+ {l:"Timebox", q:"How long is the Retrospective (1-month Sprint)?", v:clock("3h")+cap("Last event of the Sprint"),
+  a:"How did we work together? Pick things to improve."},
+ {l:"Timebox", q:"Do events have to use the full timebox?", v:chips(["Timebox = maximum","Goal reached? End it"]),
+  a:"Shorter Sprints \u2192 shorter events. Only the Daily Scrum is always 15 min."},
+ // 4) Artifacts
+ {l:"Artifacts", q:"What is the Product Backlog?", v:vlist(["Feature A","Feature B","Idea C","Idea D"])+cap("One ordered list \u00b7 one PO"),
+  a:"Everything that could improve the product. The only source of work."},
+ {l:"Artifacts", q:"What is in the Sprint Backlog?", v:vmap([["Why","Sprint Goal"],["What","chosen items"],["How","the plan"]]),
+  a:"It belongs to the Developers."},
+ {l:"Artifacts", q:"Each artifact has a commitment \u2014 which?", v:vmap([["Product Backlog","Product Goal"],["Sprint Backlog","Sprint Goal"],["Increment","Definition of Done"]]),
+  a:"Learn these three pairs by heart \u2014 the exam asks them often."},
+ {l:"Artifacts", q:"When does an Increment exist?", v:flow(["Item","meets DoD \u2713","Increment"]),
+  a:"The moment an item is Done. Several Increments can exist in one Sprint."},
+ {l:"Artifacts", q:"Who writes the Definition of Done if the company has none?", v:chips(["The Scrum Team"])+cap("Many teams, one product \u2192 one shared DoD"),
+  a:"One product also means one shared Product Backlog."},
+ // 5) Important rules
+ {l:"Rules", q:"Who decides how much work fits in a Sprint?", v:vmap([["PO","the order"],["Developers","the amount"]]),
+  a:"Only the Developers know what they can finish."},
+ {l:"Rules", q:"Who estimates the size of backlog items?", v:chips(["Who builds it, sizes it"]),
+  a:"The Developers. The PO can help them understand the item."},
+ {l:"Rules", q:"Who can cancel a Sprint?", v:clock("PO","only"),
+  a:"And only if the Sprint Goal no longer makes sense."},
+ {l:"Rules", q:"What can change during a Sprint \u2014 and what can't?", v:cols("Fixed",["Sprint Goal","Quality"],"Can change",["Sprint Backlog","Scope (with PO)"]),
+  a:"Scope changes are talked over between Developers and PO."},
+ {l:"Rules", q:"Is backlog refinement an official event?", v:splitBlocks()+cap("Big items \u2192 smaller, clearer items"),
+  a:"No \u2014 ongoing work without a timebox."},
+ {l:"Rules", q:"When can you release an Increment?", v:flow(["Done \u2713","Release"])+cap("Any time \u2014 no waiting for the Review"),
+  a:"The Sprint Review is never a release gate."},
+ {l:"Rules", q:"An item is not Done at Sprint end \u2014 now what?", v:flow(["Not Done","back to Product Backlog"]),
+  a:"Not released, not shown, never 'half done'."},
+ {l:"Rules", q:"Are velocity, burndown charts and user stories part of Scrum?", v:chips(["Velocity","Burndown","User Stories"],[0,1,2])+cap("Optional extras \u2014 not Scrum"),
+  a:"The exam loves to test this."},
+ // 6) The exam
+ {l:"Exam", q:"What does the PSM I exam look like?", v:stat([["80","questions"],["60","minutes"],["85%","to pass"]]),
+  a:"In English, online. Open book in theory \u2014 but no time to look things up."},
+];
+
+let fcIdx = 0;
+function startLearn(){ show('learn'); renderCard(); }
+function renderCard(dir){
+  const c = FLASH[fcIdx];
+  const fc = $('flashcard');
+  fc.classList.add('snap');               // swap to question side instantly, no crossfade
+  fc.classList.remove('flipped','enter','enterL');
+  $('fcLabel').textContent = c.l;
+  $('fcQ').textContent = c.q;
+  $('fcViz').innerHTML = c.v || '';
+  $('fcA').textContent = c.a;
+  $('fcCount').textContent = `${fcIdx+1} / ${FLASH.length}`;
+  peekCat(fc, {chance:.6});
+  void fc.offsetWidth;                    // force reflow
+  fc.classList.remove('snap');            // re-enable crossfade for the reveal
+  if(dir) fc.classList.add('enter');      // fade the new card in
+}
+function flipCard(){
+  const fc = $('flashcard');
+  if(fc.classList.contains('flipped')){ nextCard(); }
+  else { fc.classList.add('flipped'); sfxFlip(); }
+}
+let cardBusy = false;
+function goCard(dir){
+  if(cardBusy) return;                    // ignore clicks mid-transition
+  cardBusy = true;
+  const fc = $('flashcard');
+  fc.classList.remove('enter','enterL');
+  fc.classList.add(dir==='prev' ? 'leaveR' : 'leave');
+  sfxNext();
+  setTimeout(()=>{
+    fcIdx = dir==='prev' ? (fcIdx-1+FLASH.length)%FLASH.length : (fcIdx+1)%FLASH.length;
+    fc.classList.remove('leave','leaveR');
+    renderCard(dir);
+    cardBusy = false;
+    saveSoon();
+  }, 150);
+}
+function nextCard(){ goCard('next'); }
+function prevCard(){ goCard('prev'); }
+
+// ---------------- Session control ----------------
+function show(id){ curSection = id; ['home','learn','quiz','results'].forEach(s=>$(s).classList.toggle('hidden', s!==id)); applyMusicVolume(); window.scrollTo({top:0}); }
+
+function startPractice(){
+  const pool = shuffle(BANK.filter(q=>activeCats.has(q.cat)));
+  session = { mode:'practice', qs:pool, idx:0, answers:[], selected:new Set() };
+  $('timer').classList.add('hidden');
+  show('quiz'); renderQuestion();
+}
+function startExam(){
+  const pool = shuffle(BANK).slice(0,20);
+  session = { mode:'exam', qs:pool, idx:0, answers:[], selected:new Set(), secs:15*60 };
+  $('timer').classList.remove('hidden');
+  clearInterval(timerInt);
+  timerInt = setInterval(tick, 1000);
+  tick(true);
+  show('quiz'); renderQuestion();
+}
+function tick(init){
+  if(!session || session.mode!=='exam') return;
+  if(!init) session.secs--;
+  const m = Math.floor(session.secs/60), s = session.secs%60;
+  $('timer').textContent = `${m}:${String(s).padStart(2,'0')}`;
+  $('timer').classList.toggle('low', session.secs<=120);
+  if(session.secs<=0){ clearInterval(timerInt); finishSession(); }
+}
+function quitToHome(){
+  clearInterval(timerInt);
+  if(session && !session.finished && session.answers.length>0){ finishSession(); return; }
+  session = null; show('home'); updateStats();
+}
+function retryMode(){ session && session.mode==='exam' ? startExam() : startPractice(); }
+
+// ---------------- Question flow ----------------
+function renderQuestion(){
+  const q = session.qs[session.idx];
+  const card = document.querySelector('#quiz .q-card');
+  card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
+  peekCat(card, {chance:.35});
+  session.selected = new Set();
+  const multi = q.c.length>1;
+  $('progLabel').textContent = `Question ${session.idx+1} of ${session.qs.length} · ${session.mode==='exam'?'Exam simulation':'Practice'}`;
+  $('progBar').style.width = (100*session.idx/session.qs.length)+'%';
+  $('qCat').textContent = q.cat;
+  $('qText').textContent = q.q;
+  $('qHint').textContent = multi ? 'Select all answers that apply.' : 'Select one answer.';
+  $('explain').classList.add('hidden');
+  $('nextBtn').classList.add('hidden');
+  $('submitBtn').classList.remove('hidden');
+  $('submitBtn').disabled = true;
+  $('quitBtn').textContent = session.mode==='exam' ? 'End exam early' : 'End practice';
+  $('submitBtn').textContent = session.mode==='exam'
+    ? (session.idx+1 < session.qs.length ? 'Continue' : 'Finish exam')
+    : 'Check answer';
+  $('opts').innerHTML = q.o.map((o,i)=>
+    `<button class="opt ${multi?'':'radio'}" id="opt${i}" onclick="pick(${i})"><span class="box"></span><span>${o}</span></button>`
+  ).join('');
+}
+function pick(i){
+  const q = session.qs[session.idx];
+  const multi = q.c.length>1;
+  if(!multi) session.selected.clear();
+  session.selected.has(i) ? session.selected.delete(i) : session.selected.add(i);
+  q.o.forEach((_,j)=> $('opt'+j).classList.toggle('selected', session.selected.has(j)));
+  $('submitBtn').disabled = session.selected.size===0;
+}
+function submitAnswer(){
+  const q = session.qs[session.idx];
+  const sel = [...session.selected].sort((a,b)=>a-b);
+  const correct = sel.length===q.c.length && sel.every((v,i)=>v===[...q.c].sort((a,b)=>a-b)[i]);
+  session.answers.push({q, sel, correct});
+  sTotal++; if(correct) sCorrect++;
+  lTotal++; if(correct) lCorrect++;
+  const k = qid(q);
+  const st = qStats[k] || (qStats[k] = {seen:0, correct:0});
+  st.seen++; if(correct) st.correct++;
+  saveSoon();
+
+  if(session.mode==='practice'){
+    correct ? sfxCorrect() : sfxWrong();
+    q.o.forEach((_,j)=>{
+      const el = $('opt'+j); el.disabled = true;
+      if(q.c.includes(j)) el.classList.add('correct');
+      else if(sel.includes(j)) el.classList.add('wrong');
+    });
+    peekCat(document.querySelector('#quiz .q-card'), {chance:1, mood: correct ? ['happy','love','grin','wink'][Math.floor(Math.random()*4)] : 'wow', left:74});
+    $('explain').innerHTML = `<b>${correct?'Correct ✓':'Not quite'}</b>${q.e}`;
+    $('explain').classList.remove('hidden','ok','bad');
+    $('explain').classList.add(correct ? 'ok' : 'bad');
+    $('submitBtn').classList.add('hidden');
+    $('nextBtn').classList.remove('hidden');
+    $('nextBtn').textContent = session.idx+1 < session.qs.length ? 'Next question' : 'See results';
+    $('nextBtn').focus();
+  } else {
+    nextQuestion();
+  }
+}
+function nextQuestion(){
+  if(session.idx+1 >= session.qs.length){ finishSession(); return; }
+  session.idx++; renderQuestion();
+}
+
+// ---------------- Results ----------------
+function finishSession(){
+  clearInterval(timerInt);
+  session.finished = true;
+  const ans = session.answers;
+  if(ans.length===0){ session=null; show('home'); updateStats(); return; }
+  const correct = ans.filter(a=>a.correct).length;
+  const pct = Math.round(100*correct/ans.length);
+  const passNeeded = 85;
+  const isExam = session.mode==='exam';
+  const pass = pct >= passNeeded;
+
+  show('results');
+  // count up the percentage
+  const dur = 900, t0 = performance.now();
+  const step = now => {
+    const p = Math.min(1, (now-t0)/dur);
+    $('scorePct').textContent = Math.round(pct * (1-Math.pow(1-p,3))) + '%';
+    if(p<1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  peekCat(document.querySelector('.ring'), {chance:1, mood: (isExam && session.answers.length===session.qs.length && !pass) ? 'wow' : (isExam && session.answers.length<session.qs.length ? 'sleepy' : 'love'), left:16});
+  $('scoreFrac').textContent = `${correct} / ${ans.length} correct`;
+  const C = 2*Math.PI*80;
+  const ring = $('ringVal');
+  ring.classList.toggle('fail', false);
+  ring.style.strokeDashoffset = C;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ ring.style.strokeDashoffset = C*(1-pct/100); }));
+
+  if(isExam){
+    const complete = ans.length === session.qs.length;
+    if(!complete){
+      sfxNext();
+      $('verdictTitle').textContent = 'Exam ended early';
+      $('verdictText').textContent = `You answered ${ans.length} of ${session.qs.length} questions — so this isn't a pass/fail result. Review your answers below and run a full timebox when you're ready.`;
+    } else if(pass){
+      sfxWin();
+      $('verdictTitle').textContent = 'Passed the timebox! 🎉';
+      $('verdictText').textContent = `You cleared the ${passNeeded}% bar. The real PSM I is longer (80 questions / 60 min), but you're on track.`;
+    } else {
+      sfxWrong();
+      $('verdictTitle').textContent = 'Not yet — inspect & adapt';
+      $('verdictText').textContent = `The real exam requires ${passNeeded}%. Review the misses below, reread the Scrum Guide sections, and run another timebox.`;
+    }
+    ring.classList.toggle('fail', complete && !pass);
+  } else {
+    $('verdictTitle').textContent = 'Practice session complete';
+    $('verdictText').textContent = `Session accuracy so far: ${sTotal? Math.round(100*sCorrect/sTotal):0}% across ${sTotal} answered questions.`;
+  }
+  $('retryBtn').textContent = isExam ? 'New exam simulation' : 'Practice again';
+
+  // category breakdown
+  const byCat = {};
+  ans.forEach(a=>{ byCat[a.q.cat] = byCat[a.q.cat] || {n:0,ok:0}; byCat[a.q.cat].n++; if(a.correct) byCat[a.q.cat].ok++; });
+  $('breakdown').innerHTML = Object.entries(byCat).map(([c,v])=>
+    `<div class="bd-row"><div class="bd-top"><span>${c}</span><span>${v.ok}/${v.n}</span></div>
+     <div class="bd-bar"><i data-w="${100*v.ok/v.n}"></i></div></div>`).join('');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.querySelectorAll('.bd-bar i').forEach(el=>{ el.style.width = el.dataset.w+'%'; });
+  }));
+
+  /* Only whole timeboxes go into the history. An exam ended early has no
+     pass/fail verdict on screen either — recording one would put a number
+     into the history that the results page itself refuses to state. */
+  if(isExam && ans.length === session.qs.length){
+    const perTopic = {};
+    Object.entries(byCat).forEach(([c,v])=>{ perTopic[c] = {n:v.n, ok:v.ok}; });
+    examHistory.push({date:new Date().toISOString(), score:correct,
+                      total:ans.length, pct, passed:pass, perTopic});
+    // The whole history rides in one document, and a Firestore document
+    // stops at 1 MiB. Keeping the last 50 runs is a few kB and still more
+    // history than anyone reads.
+    if(examHistory.length > 50) examHistory = examHistory.slice(-50);
+    saveSoon();
+  }
+
+  // review list
+  $('review').innerHTML = ans.map((a,ri)=>{
+    const corr = a.q.c.map(i=>a.q.o[i]).join(' · ');
+    const yours = a.sel.map(i=>a.q.o[i]).join(' · ');
+    return `<div class="review-item ${a.correct?'ok':'miss'}" style="animation-delay:${Math.min(ri*70, 700)}ms">
+      <div class="rq">${a.q.q}</div>
+      <div class="ra">Your answer: <b>${yours}</b>${a.correct?'':` — Correct: <b>${corr}</b>`}</div>
+      ${a.correct?'':`<div class="ra" style="margin-top:6px">${a.q.e}</div>`}
+    </div>`;
+  }).join('');
+  updateStats();
+}
+
+renderChips(); updateStats();
+peekCat($('stats'), {chance:1, mood:'sleepy', left:78});
+
+/* ---------------- Interface for the database layer ----------------
+ *
+ * web/firebase-app.js talks to the app only through this object, and the
+ * app never talks back to Firestore directly. That split is what keeps
+ * index.html usable on its own: opened as a single file, with no module
+ * beside it, nothing below is ever called and the trainer behaves exactly
+ * as it did before there was a database.
+ *
+ * saveSoon() is called from the app at every point where persistable
+ * state changes. Without a database attached it does nothing. */
+let saveHandler = null;
+function saveSoon(){ if(saveHandler) saveHandler(); }
+
+window.PSM = {
+  /* What belongs to the user. Read on every save; the database layer
+     decides how often that is. */
+  getState(){
+    return {
+      flashcardIndex: fcIdx,
+      stats: {answered: lTotal, correct: lCorrect},
+      settings: {musicOn},
+      examHistory,
+      questionStats: qStats
+    };
+  },
+
+  /* Apply a state coming from the database. Called once after sign-in and
+     again whenever the same account changes something elsewhere. */
+  setState(s){
+    if(!s) return;
+    if(Number.isInteger(s.flashcardIndex)){
+      // A shorter deck from the database can leave the stored index past
+      // the end; clamping beats rendering `undefined`.
+      fcIdx = Math.min(Math.max(0, s.flashcardIndex), FLASH.length - 1);
+      if(curSection === 'learn') renderCard();
+    }
+    if(s.stats){ lTotal = s.stats.answered|0; lCorrect = s.stats.correct|0; }
+    if(s.settings && typeof s.settings.musicOn === 'boolean') applyMusicSetting(s.settings.musicOn);
+    if(Array.isArray(s.examHistory)) examHistory = s.examHistory;
+    if(s.questionStats && typeof s.questionStats === 'object') qStats = s.questionStats;
+  },
+
+  /* Content from the database replaces the bundled arrays. Rejecting an
+     empty result is deliberate: an unfilled database must not blank the
+     page, it must leave the bundled bank standing — that bank is what
+     gets uploaded into it. */
+  setContent({bank, flash}){
+    if(Array.isArray(bank) && bank.length){
+      BANK = bank;
+      CATS = [...new Set(BANK.map(q=>q.cat))];
+      activeCats = new Set(CATS);
+      renderChips();
+    }
+    if(Array.isArray(flash) && flash.length){
+      FLASH = flash;
+      if(fcIdx >= FLASH.length) fcIdx = 0;
+      if(curSection === 'learn') renderCard();
+    }
+  },
+
+  /* True while a quiz is running or a card is mid-transition. The database
+     layer waits for this to clear before swapping content out from under
+     the user. */
+  busy(){ return !!(session && !session.finished) || cardBusy; },
+
+  /* The bundled content, for the initial fill of an empty database. */
+  bundled(){ return {bank: BANK, flash: FLASH}; },
+  qid,
+
+  setDatabase(fn){ saveHandler = fn; },
+
+  /* Only failures reach the screen. Everything working looks like nothing
+     happening, which is correct — there is no action to take. */
+  status(text, isError){
+    const el = $('cloud');
+    if(!isError){ el.hidden = true; return; }
+    el.textContent = text;
+    el.hidden = false;
+  }
+};
+</script>
+<!--__FIREBASE__-->
+</body>
+</html>
