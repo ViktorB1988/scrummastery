@@ -35,9 +35,12 @@ INCLUDE = '<script type="module" src="firebase-app.js?v={stamp}"></script>'
 
 
 def main():
-    if TARGET.exists():
-        shutil.rmtree(TARGET)
-    TARGET.mkdir()
+    # Empty the folder rather than removing it: on Windows a directory
+    # that something else has open - a dev server serving site/, say -
+    # cannot be deleted, and the build would fail for no good reason.
+    TARGET.mkdir(exist_ok=True)
+    for item in TARGET.iterdir():
+        shutil.rmtree(item) if item.is_dir() else item.unlink()
 
     html = (BASE / "index.html").read_text(encoding="utf-8")
     app_js = (WEB / "firebase-app.js").read_text(encoding="utf-8")
