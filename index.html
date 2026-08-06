@@ -302,6 +302,22 @@
   .cat-peek{position:absolute;top:-50px;width:92px;pointer-events:none;z-index:2;
     animation:fadeIn .35s ease both}
   .cat-holder{position:relative}
+
+  /* Pick up where you left off. Sits where the card would be, so the two
+     never appear at once — the choice is about which card to open, and
+     showing one behind the question would answer it prematurely. */
+  .resume{
+    background:var(--card);border:2px solid var(--line);border-radius:22px;
+    box-shadow:var(--shadow);padding:26px 22px;margin-top:8px;text-align:center;
+    animation:fadeIn .3s ease both;
+  }
+  .resume-line{color:var(--ink);margin-bottom:18px}
+  .resume-line b{color:var(--lav)}
+  .resume-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  @media(max-width:520px){
+    .resume-actions{flex-direction:column}
+    .resume-actions .btn{width:100%}
+  }
   .flashcard{position:relative}
   .q-card{position:relative}
   .ring{position:relative}
@@ -316,8 +332,38 @@
 
   .hidden{display:none}
 
+  /* Two links to somebody else's site. They belong on the page, but they
+     are the last thing anyone came for - so: small, quiet, and far enough
+     down that they stop competing with the card above them. */
+  footer{
+    margin-top:64px;padding-top:20px;border-top:2px solid var(--line);
+    font-size:.72rem;line-height:1.6;color:var(--muted);text-align:center;
+  }
+  footer a{color:var(--muted);text-decoration-thickness:1px;text-underline-offset:2px}
+  footer a:hover{color:var(--accent-ink)}
+
   @media (max-width:480px){
     .fc-front .fc-q{font-size:1.25rem}
+    footer{margin-top:48px}
+  }
+
+  /* Touch devices. The pills and chips are sized for a mouse pointer,
+     which is a smaller and far more accurate thing than a fingertip -
+     roughly 44px is what a finger needs. Keyed to the pointer, not to the
+     screen width: a narrow desktop window is still a mouse, and a tablet
+     is still a finger.
+
+     Only the hit area grows. Nothing here changes a font size or a colour,
+     so the page looks the same on both. */
+  @media (pointer: coarse){
+    .btn{min-height:44px}
+    .cat-chip{min-height:44px;display:inline-flex;align-items:center;padding:0 16px}
+    /* Prev and Next sit side by side under the card, where a mis-tap
+       costs the card you were reading. */
+    .fc-nav .btn{min-width:96px}
+    /* The footer stays visually small - it is padding, not type size,
+       that makes the two links reachable. */
+    footer a{display:inline-block;padding:7px 3px}
   }
 </style>
 </head>
@@ -380,6 +426,18 @@
     <div class="flash-zone" style="margin-top:6px">
       <h3>Flashcards</h3>
       <p>Tap a card to reveal the answer, tap again for the next one. They cover everything the exam asks again and again.</p>
+
+      <!-- Shown only when there is a position worth returning to. At card 1
+           there is nothing to choose between, so the question is skipped. -->
+      <div class="resume cat-holder hidden" id="resume">
+        <p class="resume-line">You stopped at card <b id="resumeAt"></b> of <span id="resumeOf"></span><span id="resumeLabel"></span>.</p>
+        <div class="resume-actions">
+          <button class="btn accent" onclick="startLearn('resume')">Continue where you left off</button>
+          <button class="btn ghost" onclick="startLearn('restart')">Start from the beginning</button>
+        </div>
+      </div>
+
+    <div id="deck">
       <button class="flashcard" id="flashcard" onclick="flipCard()" aria-label="Flashcard, tap to flip">
         <div class="fc-inner">
           <div class="fc-face fc-front">
@@ -399,7 +457,8 @@
         <span id="fcCount"></span>
         <button class="btn" style="padding:9px 18px" onclick="nextCard()">Next →</button>
       </div>
-      
+    </div>
+
     </div>
   </section>
 
@@ -836,7 +895,37 @@ let FLASH = [
 ];
 
 let fcIdx = 0;
-function startLearn(){ show('learn'); renderCard(); }
+
+/* Called without an argument from the home screen, and with one from the
+   two buttons on the resume panel.
+
+   The question is only worth asking when there is somewhere to return to.
+   At card 1 both answers do the same thing, and a choice between two
+   identical outcomes is just a click in the way. */
+function startLearn(choice){
+  show('learn');
+  if(!choice && fcIdx > 0){ askResume(); return; }
+  if(choice === 'restart'){ fcIdx = 0; saveSoon(); }
+  $('resume').classList.add('hidden');
+  $('deck').classList.remove('hidden');
+  renderCard();
+}
+// The card is on screen and safe to redraw; false while the resume panel
+// stands in front of it.
+function deckVisible(){
+  return curSection === 'learn' && !$('deck').classList.contains('hidden');
+}
+function askResume(){
+  $('resumeAt').textContent = fcIdx + 1;
+  $('resumeOf').textContent = FLASH.length;
+  // The topic makes the position mean something: "card 12 of 32" alone
+  // says nothing about what you were in the middle of.
+  const l = FLASH[fcIdx] && FLASH[fcIdx].l;
+  $('resumeLabel').textContent = l ? ` · ${l}` : '';
+  $('deck').classList.add('hidden');
+  $('resume').classList.remove('hidden');
+  peekCat($('resume'), {chance:1, mood:'sleepy', left:78});
+}
 function renderCard(dir){
   const c = FLASH[fcIdx];
   const fc = $('flashcard');
@@ -852,10 +941,44 @@ function renderCard(dir){
   fc.classList.remove('snap');            // re-enable crossfade for the reveal
   if(dir) fc.classList.add('enter');      // fade the new card in
 }
+/* The pieces of a card's visual, in the order they should arrive.
+   Deliberately a list of selectors rather than "every child of .viz": the
+   helpers build a dozen different shapes, and the column headings in
+   `cols` are scaffolding that should stand before anything fills in.
+
+   The arrows of a `flow` are listed even though they carry no data: they
+   sit between the chips in document order, so including them builds the
+   chain left to right. Left out, they would hang in mid-air pointing at
+   things that have not arrived yet. */
+const VIZ_ITEMS = ['.viz-chip', '.viz-arrow', '.viz-dot', '.viz-role', '.viz-map-row',
+                   '.viz-col > div', '.viz-stat > div', '.viz-list > div'].join(',');
+const VIZ_STEP = 280;      // ms between two items
+const VIZ_FADE = '.6s';    // how long one item takes to arrive
+const VIZ_MAX = 2800;      // ms, after which they stop waiting for each other
+
+/* Fade only, one after another - no popping or sliding in. A card with
+   five chips should read as five things arriving, not as one block that
+   was already there. */
+function staggerViz(){
+  const items = $('fcViz').querySelectorAll(VIZ_ITEMS);
+  if(!items.length) return;
+  // Clear first, reflow once, then set: restarting an animation needs the
+  // property to have actually been removed in between, and doing that per
+  // element would mean one layout pass each.
+  items.forEach(el => { el.style.animation = 'none'; });
+  void $('fcViz').offsetWidth;
+  items.forEach((el, i) => {
+    el.style.animation = `fadeIn ${VIZ_FADE} ease both`;
+    // A long list must not turn the reveal into a wait. Past the cap the
+    // remainder arrives together, which no one reads as a glitch.
+    el.style.animationDelay = Math.min(i * VIZ_STEP, VIZ_MAX) + 'ms';
+  });
+}
+
 function flipCard(){
   const fc = $('flashcard');
   if(fc.classList.contains('flipped')){ nextCard(); }
-  else { fc.classList.add('flipped'); sfxFlip(); }
+  else { fc.classList.add('flipped'); sfxFlip(); staggerViz(); }
 }
 let cardBusy = false;
 function goCard(dir){
@@ -1104,7 +1227,9 @@ window.PSM = {
       // A shorter deck from the database can leave the stored index past
       // the end; clamping beats rendering `undefined`.
       fcIdx = Math.min(Math.max(0, s.flashcardIndex), FLASH.length - 1);
-      if(curSection === 'learn') renderCard();
+      // Not while the resume panel is up: the deck is hidden behind it,
+      // and the panel states its own number.
+      if(deckVisible()) renderCard();
     }
     if(s.stats){ lTotal = s.stats.answered|0; lCorrect = s.stats.correct|0; }
     if(s.settings && typeof s.settings.musicOn === 'boolean') applyMusicSetting(s.settings.musicOn);
@@ -1126,14 +1251,19 @@ window.PSM = {
     if(Array.isArray(flash) && flash.length){
       FLASH = flash;
       if(fcIdx >= FLASH.length) fcIdx = 0;
-      if(curSection === 'learn') renderCard();
+      if(deckVisible()) renderCard();
     }
   },
 
-  /* True while a quiz is running or a card is mid-transition. The database
-     layer waits for this to clear before swapping content out from under
-     the user. */
-  busy(){ return !!(session && !session.finished) || cardBusy; },
+  /* True while a quiz is running, a card is mid-transition, or the resume
+     panel is waiting for an answer. The database layer waits for this to
+     clear before swapping content out from under the user — including the
+     card number the resume question is asking about. */
+  busy(){
+    return !!(session && !session.finished)
+        || cardBusy
+        || !$('resume').classList.contains('hidden');
+  },
 
   /* The bundled content, for the initial fill of an empty database. */
   bundled(){ return {bank: BANK, flash: FLASH}; },
