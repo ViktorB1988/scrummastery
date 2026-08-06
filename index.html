@@ -299,8 +299,25 @@
   .review-item{animation:fadeIn .4s ease both}
 
   /* Peeking cat mascot */
-  .cat-peek{position:absolute;top:-50px;width:92px;pointer-events:none;z-index:2;
-    animation:fadeIn .35s ease both}
+  /* The cat answers when touched, so it has to be able to receive the
+     touch - it is the one decorative thing on the page that is not inert. */
+  /* The cat is placed by percentage but is 92px wide, so on a narrow
+     screen a high percentage pushes it off the right edge and the whole
+     page scrolls sideways. clamp keeps it inside its holder, and does it
+     at layout time - which also covers the cats built into sections that
+     are still hidden, where JS would measure a width of zero. */
+  .cat-peek{position:absolute;top:-50px;width:92px;cursor:pointer;z-index:2;
+    left:clamp(0px, var(--cat-left, 8%), calc(100% - 92px));
+    animation:fadeIn .35s ease both;-webkit-tap-highlight-color:transparent}
+  .cat-bubble{
+    position:absolute;left:50%;bottom:calc(100% - 6px);transform:translateX(-50%);
+    background:#fff;border:2px solid var(--line);color:var(--accent-ink);
+    font-family:'Baloo 2',sans-serif;font-size:.82rem;font-weight:600;
+    padding:2px 12px;border-radius:999px;white-space:nowrap;
+    box-shadow:var(--shadow);pointer-events:none;z-index:3;
+    animation:fadeIn .25s ease both;
+  }
+  .cat-bubble.leaving{animation:fadeOut .3s ease both}
   .cat-holder{position:relative}
 
   /* Pick up where you left off. Sits where the card would be, so the two
@@ -323,7 +340,11 @@
   .ring{position:relative}
 
   /* Music toggle */
-  .music-btn{margin-left:auto;width:46px;height:46px;border-radius:50%;
+  /* flex-shrink:0 is the whole point: in the header's flex row a narrow
+     screen squeezes this button horizontally while border-radius:50% keeps
+     following the box, so it turns into an ellipse. The logo already
+     carries the same guard. */
+  .music-btn{margin-left:auto;width:46px;height:46px;flex:0 0 46px;border-radius:50%;
     border:2px solid var(--line);background:#fff;font-size:1.2rem;cursor:pointer;
     box-shadow:var(--shadow);transition:opacity .2s, border-color .15s}
   .music-btn:hover{border-color:var(--accent-ink)}
@@ -414,6 +435,8 @@
       <div><span id="stTotal">0</span><small>questions answered</small></div>
       <div><span id="stRate">–</span><small>accuracy this session</small></div>
       <div><span id="stBank">0</span><small>questions in bank</small></div>
+      <div><span id="stLearnTime">–</span><small>time learning</small></div>
+      <div><span id="stPracticeTime">–</span><small>time practising</small></div>
     </div>
   </section>
 
@@ -631,6 +654,52 @@ let timerInt = null;
 let lTotal = 0, lCorrect = 0;
 let examHistory = [];
 let qStats = {};                          // qid -> {seen, correct}
+let tSpent = {learn:0, practice:0};       // ms, lifetime, per mode
+
+/* Time actually spent working, not time the page was open.
+ *
+ * The rule: a mode's stretch counts up to the *last* thing you did in it.
+ * Open the flashcards, turn four cards, then go and make coffee with the
+ * page still up - the coffee does not count, because nothing happened
+ * after it. Open them and touch nothing at all and the whole visit counts
+ * zero, which is the honest number.
+ *
+ * Only learning and practice are timed. The exam has its own timebox and
+ * measuring it twice would say nothing new. */
+let modeKey = null;        // 'learn' | 'practice' | null
+let modeStart = 0;         // when the current stretch began
+let lastAct = 0;           // when something last happened in it
+let modePaused = false;
+
+function beginTiming(key){ modeKey = key; modeStart = lastAct = Date.now(); modePaused = false; }
+function act(){ if(modeKey && !modePaused) lastAct = Date.now(); }
+function commitTiming(){
+  if(!modeKey || modePaused) return;
+  tSpent[modeKey] = (tSpent[modeKey]|0) + (lastAct - modeStart);
+  saveSoon();
+}
+function endTiming(){ commitTiming(); modeKey = null; }
+
+/* Switching away from the tab banks what has been earned and stops the
+   clock; coming back starts a fresh stretch. Without this, a tab left
+   open overnight would bank the whole night on the next tap. */
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'hidden'){
+    if(modeKey && !modePaused){ commitTiming(); modePaused = true; }
+  } else if(modeKey && modePaused){
+    modeStart = lastAct = Date.now();
+    modePaused = false;
+  }
+});
+
+// "0m" reads as broken for a mode you have just opened; "<1m" reads as
+// "counted, and it was short".
+function formatSpan(ms){
+  const min = Math.floor((ms|0)/60000);
+  if(min < 1) return (ms|0) > 0 ? '<1m' : '–';
+  if(min < 60) return min + 'm';
+  return Math.floor(min/60) + 'h ' + String(min%60).padStart(2,'0') + 'm';
+}
 
 const $ = id => document.getElementById(id);
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]} return a; };
@@ -662,6 +731,8 @@ function toggleCat(c){
 function updateStats(){
   $('stTotal').textContent = sTotal;
   $('stRate').textContent = sTotal ? Math.round(100*sCorrect/sTotal)+'%' : '–';
+  $('stLearnTime').textContent = formatSpan(tSpent.learn);
+  $('stPracticeTime').textContent = formatSpan(tSpent.practice);
 }
 
 
@@ -785,9 +856,32 @@ function peekCat(el, {chance=1, mood, left}={}){
   if(Math.random() > chance) return;
   const d = document.createElement('div');
   d.className = 'cat-peek';
-  d.style.left = (left!==undefined ? left : 8 + Math.random()*64) + '%';
+  d.style.setProperty('--cat-left', (left!==undefined ? left : 8 + Math.random()*64) + '%');
   d.innerHTML = catHTML(mood || MOODS[Math.floor(Math.random()*MOODS.length)]);
+  d.onclick = ev => catSpeak(d, ev);
   el.appendChild(d);
+}
+
+const MEOWS = ['meow','purr','mrrp','mew','prrr','nyaa','mrow','miau','purrr'];
+
+/* The cat says something when touched.
+   stopPropagation matters: on a flashcard the cat sits inside the card
+   button, and without it a tap on the cat would also turn the card - you
+   would get the answer instead of the cat. */
+function catSpeak(peek, ev){
+  if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+  act();
+  peek.querySelectorAll('.cat-bubble').forEach(b => b.remove());
+  const b = document.createElement('span');
+  b.className = 'cat-bubble';
+  b.textContent = MEOWS[Math.floor(Math.random()*MEOWS.length)];
+  peek.appendChild(b);
+  // It goes away on its own. A bubble that waited for a second tap would
+  // sit on the card while you are trying to read it.
+  setTimeout(() => {
+    b.classList.add('leaving');
+    setTimeout(() => b.remove(), 300);
+  }, 1300);
 }
 
 // ---------------- Flashcards (Learning mode) ----------------
@@ -909,6 +1003,8 @@ function startLearn(choice){
   $('resume').classList.add('hidden');
   $('deck').classList.remove('hidden');
   renderCard();
+  // Not while the resume question was up: deciding is not studying.
+  beginTiming('learn');
 }
 // The card is on screen and safe to redraw; false while the resume panel
 // stands in front of it.
@@ -976,6 +1072,7 @@ function staggerViz(){
 }
 
 function flipCard(){
+  act();
   const fc = $('flashcard');
   if(fc.classList.contains('flipped')){ nextCard(); }
   else { fc.classList.add('flipped'); sfxFlip(); staggerViz(); }
@@ -983,6 +1080,7 @@ function flipCard(){
 let cardBusy = false;
 function goCard(dir){
   if(cardBusy) return;                    // ignore clicks mid-transition
+  act();
   cardBusy = true;
   const fc = $('flashcard');
   fc.classList.remove('enter','enterL');
@@ -1000,13 +1098,24 @@ function nextCard(){ goCard('next'); }
 function prevCard(){ goCard('prev'); }
 
 // ---------------- Session control ----------------
-function show(id){ curSection = id; ['home','learn','quiz','results'].forEach(s=>$(s).classList.toggle('hidden', s!==id)); applyMusicVolume(); window.scrollTo({top:0}); }
+function show(id){
+  // Leaving a timed mode banks it. Re-entering the same section does not:
+  // startLearn calls show('learn') again after the resume question.
+  if(modeKey && id !== curSection) endTiming();
+  curSection = id;
+  ['home','learn','quiz','results'].forEach(s=>$(s).classList.toggle('hidden', s!==id));
+  applyMusicVolume(); window.scrollTo({top:0});
+  // The tiles show time that was only just banked, so refresh on arrival
+  // rather than at every call site that can lead here.
+  if(id === 'home') updateStats();
+}
 
 function startPractice(){
   const pool = shuffle(BANK.filter(q=>activeCats.has(q.cat)));
   session = { mode:'practice', qs:pool, idx:0, answers:[], selected:new Set() };
   $('timer').classList.add('hidden');
   show('quiz'); renderQuestion();
+  beginTiming('practice');
 }
 function startExam(){
   const pool = shuffle(BANK).slice(0,20);
@@ -1058,6 +1167,7 @@ function renderQuestion(){
   ).join('');
 }
 function pick(i){
+  act();
   const q = session.qs[session.idx];
   const multi = q.c.length>1;
   if(!multi) session.selected.clear();
@@ -1066,6 +1176,7 @@ function pick(i){
   $('submitBtn').disabled = session.selected.size===0;
 }
 function submitAnswer(){
+  act();
   const q = session.qs[session.idx];
   const sel = [...session.selected].sort((a,b)=>a-b);
   const correct = sel.length===q.c.length && sel.every((v,i)=>v===[...q.c].sort((a,b)=>a-b)[i]);
@@ -1097,6 +1208,7 @@ function submitAnswer(){
   }
 }
 function nextQuestion(){
+  act();
   if(session.idx+1 >= session.qs.length){ finishSession(); return; }
   session.idx++; renderQuestion();
 }
@@ -1215,7 +1327,8 @@ window.PSM = {
       stats: {answered: lTotal, correct: lCorrect},
       settings: {musicOn},
       examHistory,
-      questionStats: qStats
+      questionStats: qStats,
+      timeSpent: tSpent
     };
   },
 
@@ -1235,6 +1348,10 @@ window.PSM = {
     if(s.settings && typeof s.settings.musicOn === 'boolean') applyMusicSetting(s.settings.musicOn);
     if(Array.isArray(s.examHistory)) examHistory = s.examHistory;
     if(s.questionStats && typeof s.questionStats === 'object') qStats = s.questionStats;
+    if(s.timeSpent && typeof s.timeSpent === 'object'){
+      tSpent = {learn: s.timeSpent.learn|0, practice: s.timeSpent.practice|0};
+    }
+    if(curSection === 'home') updateStats();
   },
 
   /* Content from the database replaces the bundled arrays. Rejecting an
