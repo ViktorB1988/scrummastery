@@ -19,7 +19,8 @@ Drei Ebenen, klar getrennt:
   statt. Wer die Begriffe auf Deutsch lernt, lernt an der Prüfung vorbei.
   Fragen, Karten, Beschriftungen, Erklärungen — alles bleibt englisch.
 
-Der Benutzer spricht deutsch.
+Der Benutzer schreibt englisch. Das betrifft **nur das Gespräch** — an den
+drei Ebenen oben ändert es nichts.
 
 ---
 
